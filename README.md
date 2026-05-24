@@ -4,9 +4,30 @@ An AI pair engineer prototype for the Careem WorkOS challenge. It reviews short 
 
 The app is intentionally small and forward-deployable: it can run in deterministic mock mode for screenshots, or use an OpenAI-compatible call when `OPENAI_API_KEY` is available.
 
+## Submission
+
+- Prototype: `https://github.com/sandivya/careem_pair_engineer/tree/develop`
+- Dataset: no external dataset. The repo uses self-created dummy snippets only.
+- Demo mode: deterministic mock responses, so reviewers can run it without API credentials.
+- Output artifact: the app can export a PR-ready Markdown review.
+
 ## Why This Fits The Challenge
 
 The prototype shows how an AI teammate can work alongside developers by detecting design flaws, proposing tests, and suggesting safer refactors. Instead of returning one generic review, it decomposes the task into specialized agents that mirror how a senior engineer thinks through code quality.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Code + Intent] --> B[Understand]
+    B --> C[Design Risks]
+    C --> D[Test Plan]
+    D --> E[Refactor]
+    E --> F[PR Summary]
+    A --> G[Static Signals]
+    G --> H[Risk Metrics]
+    F --> I[Markdown Export]
+```
 
 ## Run Locally
 
@@ -31,11 +52,31 @@ Without `OPENAI_API_KEY`, the app uses deterministic mock responses.
 2. Select `Python: messy pricing logic`.
 3. Click `Use Demo Snippet`.
 4. Click `Run Pair Engineer`.
-5. Review the five tabs: Context, Design, Tests, Refactor, and Final Reviewer.
+5. Review the five tabs: Understand, Design Risks, Test Plan, Refactor, and PR Summary.
+6. Export the review as Markdown.
 
 ## Data
 
 No public dataset is required. The prototype uses self-created dummy snippets that mimic common enterprise engineering problems: pricing logic, API handlers, validation, side effects, and utility functions.
+
+## Lightweight Evaluation
+
+| Demo snippet | Expected findings | Prototype behavior |
+| --- | --- | --- |
+| Python messy pricing logic | Hidden mutation, bare exception handling, hardcoded rules, missing tests | Flags mutation and silent failure, proposes pricing tests, exports a refactor |
+| TypeScript API handler | Weak validation, coupled DB/email side effects, status-code issues | Flags unvalidated `req.body`, status-code risk, timestamp stability, and notification policy |
+| Python cleaner utility | Avoid over-criticizing good code | Gives low-risk feedback and focuses on locking behavior with tests |
+
+## Production Hardening Path
+
+This prototype intentionally stays small, but the next production-minded steps are clear:
+
+- Add repository and PR-diff ingestion with GitHub/GitLab permissions.
+- Combine LLM analysis with static analyzers such as Ruff, mypy, ESLint, and Semgrep.
+- Require structured model outputs with schema validation and retry handling.
+- Persist review decisions, human feedback, and eval results.
+- Add tenant isolation, authentication, audit logs, rate limits, and source-code privacy controls.
+- Validate refactors by running tests or sandboxed checks before suggesting them as safe.
 
 ## 100-Word Summary
 

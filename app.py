@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import os
+
 import streamlit as st
 
 from agents import AGENT_STEPS, run_pair_engineer
 from examples import EXAMPLES
+from review_artifacts import assess_code, build_markdown_export
 
 
 st.set_page_config(page_title="WorkOS Pair Engineer", page_icon="AI", layout="wide")
@@ -34,6 +37,16 @@ with st.sidebar:
         "Runs in mock mode unless `OPENAI_API_KEY` is set. "
         "Mock mode is deterministic for screenshots and public review."
     )
+    st.divider()
+    st.subheader("Production Path")
+    st.markdown(
+        """
+- Add repo and PR-diff ingestion.
+- Combine LLM review with Ruff, mypy, ESLint, and Semgrep.
+- Store reviewer feedback for evals and model improvement.
+- Add auth, audit logs, rate limits, and tenant isolation.
+"""
+    )
 
 left, right = st.columns([1, 1], gap="large")
 
@@ -61,11 +74,11 @@ with right:
     st.subheader("Agent Workflow")
     st.markdown(
         """
-1. **Context Agent** identifies purpose and assumptions.
-2. **Design Agent** finds structural and maintainability risks.
-3. **Test Agent** proposes high-value tests.
-4. **Refactor Agent** suggests safer code.
-5. **Final Reviewer Agent** prepares a human-review checklist.
+1. **Understand** identifies purpose and assumptions.
+2. **Design Risks** finds structural and maintainability risks.
+3. **Test Plan** proposes high-value tests.
+4. **Refactor** suggests safer code.
+5. **PR Summary** prepares a human-review checklist.
 """
     )
     st.info("Use the pricing demo for the strongest screenshot: it shows hidden mutation, silent failure, and hardcoded business rules.")
@@ -75,14 +88,34 @@ if run:
         st.error("Paste a code snippet or load a demo before running the pair engineer.")
     else:
         with st.spinner("Running agent workflow..."):
+            st.session_state["metadata"] = assess_code(code, language)
             st.session_state["outputs"] = run_pair_engineer(code, language, intent)
 
 outputs = st.session_state.get("outputs")
 if outputs:
     st.divider()
     st.header("Review Output")
-    tabs = st.tabs([step.title.replace(" Agent", "") for step in AGENT_STEPS])
+    metadata = st.session_state.get("metadata", assess_code(code, language))
+    metric_cols = st.columns(4)
+    metric_cols[0].metric("Maintainability", f"{metadata['maintainability_score']}/100")
+    metric_cols[1].metric("Correctness Risk", str(metadata["correctness_risk"]))
+    metric_cols[2].metric("Testability", str(metadata["testability"]))
+    metric_cols[3].metric("Mode", "Mock" if "OPENAI_API_KEY" not in os.environ else "LLM")
+
+    with st.expander("Static Signals", expanded=False):
+        for signal in metadata["signals"]:
+            st.write(f"- {signal}")
+
+    export = build_markdown_export(code, language, intent, outputs, metadata)
+    st.download_button(
+        "Export Review as Markdown",
+        data=export,
+        file_name="workos_pair_engineer_review.md",
+        mime="text/markdown",
+        use_container_width=True,
+    )
+
+    tabs = st.tabs([step.title for step in AGENT_STEPS])
     for tab, step in zip(tabs, AGENT_STEPS):
         with tab:
             st.markdown(outputs[step.key])
-
