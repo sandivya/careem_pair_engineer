@@ -6,7 +6,7 @@ import streamlit as st
 
 from agents import AGENT_STEPS, run_pair_engineer
 from examples import EXAMPLES
-from review_artifacts import assess_code, build_markdown_export
+from review_artifacts import assess_code, build_json_export, build_markdown_export
 
 
 st.set_page_config(page_title="WorkOS Pair Engineer", page_icon="AI", layout="wide")
@@ -105,13 +105,27 @@ if outputs:
     with st.expander("Static Signals", expanded=False):
         for signal in metadata["signals"]:
             st.write(f"- {signal}")
+        static_findings = metadata.get("static_findings", [])
+        if static_findings:
+            st.write("Static analysis findings:")
+            for finding in static_findings:
+                st.write(f"- `{finding['rule_id']}` ({finding['severity']}): {finding['message']}")
 
     export = build_markdown_export(code, language, intent, outputs, metadata)
-    st.download_button(
+    json_export = build_json_export(code, language, intent, outputs, metadata)
+    export_cols = st.columns(2)
+    export_cols[0].download_button(
         "Export Review as Markdown",
         data=export,
         file_name="workos_pair_engineer_review.md",
         mime="text/markdown",
+        use_container_width=True,
+    )
+    export_cols[1].download_button(
+        "Export Review as JSON",
+        data=json_export,
+        file_name="workos_pair_engineer_review.json",
+        mime="application/json",
         use_container_width=True,
     )
 

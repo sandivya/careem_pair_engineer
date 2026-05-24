@@ -9,7 +9,8 @@ The app is intentionally small and forward-deployable: it can run in determinist
 - Prototype: `https://github.com/sandivya/careem_pair_engineer/tree/develop`
 - Dataset: no external dataset. The repo uses self-created dummy snippets only.
 - Demo mode: deterministic mock responses, so reviewers can run it without API credentials.
-- Output artifact: the app can export a PR-ready Markdown review.
+- Output artifact: the app can export PR-ready Markdown and schema-validated JSON.
+- CI: offline evals and compile checks run on pushes and pull requests to `develop`.
 
 ## Why This Fits The Challenge
 
@@ -28,6 +29,12 @@ flowchart LR
     G --> H[Risk Metrics]
     F --> I[Markdown Export]
 ```
+
+## Screenshots
+
+![Code input and agent workflow](docs/screenshots/01_input.png)
+
+![Review output with risk metrics and export](docs/screenshots/02_review.png)
 
 ## Run Locally
 
@@ -73,7 +80,7 @@ This prototype intentionally stays small, but the next production-minded steps a
 
 - Add repository and PR-diff ingestion with GitHub/GitLab permissions.
 - Combine LLM analysis with static analyzers such as Ruff, mypy, ESLint, and Semgrep.
-- Require structured model outputs with schema validation and retry handling.
+- Expand schema validation from review packets to per-agent model outputs with retry handling.
 - Persist review decisions, human feedback, and eval results.
 - Add tenant isolation, authentication, audit logs, rate limits, and source-code privacy controls.
 - Validate refactors by running tests or sandboxed checks before suggesting them as safe.
